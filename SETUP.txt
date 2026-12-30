@@ -1,0 +1,6 @@
+સારથિ સ્ટોક્સ એપ: સેટઅપ
+
+1) GitHub: sarthi-app repo > Add file > Upload files > આ ZIP ની બધી ફાઈલો (ઝીપ ખોલીને) ચઢાવો > Commit.
+2) config.js ખોલી (પેન્સિલ આઇકન) url અને anon ચાવી ભરો. ફક્ત anon / publishable ચાવી. service_role ક્યારેય નહીં.
+3) Settings > Pages > Source: Deploy from a branch > main / (root) > Save.
+4) 1-2 મિનિટ પછી https://pnathavani-eng.github.io/sarthi-app/ ખોલો. iPhone Safari માં Share > Add to Home Screen.
