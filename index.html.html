@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10243E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="સારથિ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>સારથિ સ્ટોક્સ</title>
+<style>
+:root{--navy:#10243E;--gold:#C8922B;--teal:#0B6E78;--bg:#F4F6FA;--line:#DDE3EC;--mut:#5A6B80;--good:#136B43;--bad:#8C1D18;--warn:#8A5A00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--navy);font-family:-apple-system,"Noto Sans Gujarati","Shruti","Liberation Sans",sans-serif;font-size:15px;line-height:1.5;padding-bottom:84px}
+header{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 16px 14px;border-bottom:4px solid var(--gold);position:sticky;top:0;z-index:5}
+header .sm{font-size:12px;color:#F1CE86;font-weight:600}
+header h1{margin:0;font-size:24px;line-height:1.3}
+main{padding:10px 12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #EEF1F6;font-size:14px}
+.kv span{color:var(--mut)}.kv b{text-align:right}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:12px;padding:2px 9px;margin:0 4px 4px 0;background:#E9EDF3;color:#34465C}
+.chip.g{background:#E4F3EB;color:#0F4D31}.chip.r{background:#FBE4E2;color:var(--bad)}.chip.y{background:#FFF4DC;color:var(--warn)}.chip.t{background:#DDF0F2;color:#08545C}
+.score{min-width:52px;text-align:center}.score b{font-size:24px;display:block;line-height:1.1}.score small{font-size:10px;color:var(--mut)}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--teal);color:#fff;font-size:15px;font-weight:700;padding:13px;margin-top:8px;font-family:inherit}
+.btn.sec{background:#fff;color:#34465C;border:1px solid #C3CCD9}.btn.red{background:var(--bad)}
+input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid #C3CCD9;border-radius:12px;background:#fff;margin:4px 0 8px}
+label{font-size:13px;color:var(--mut)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.f{border:1px solid #C3CCD9;background:#fff;border-radius:18px;padding:7px 12px;font-size:13px;font-weight:600;color:#34465C;font-family:inherit}
+.f.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;padding:10px 2px;font-size:12px;font-weight:500;color:#6B7A8D;border-top:3px solid transparent;font-family:inherit}
+nav button.on{color:var(--navy);font-weight:700;border-top-color:var(--gold)}
+.mut{color:var(--mut);font-size:13px}.good{color:var(--good)}.bad{color:var(--bad)}
+.bar{height:8px;border-radius:4px;background:#E3E8F0;overflow:hidden;margin:2px 0 8px}.bar i{display:block;height:100%;background:var(--teal)}
+.note{font-size:11px;color:#6B7A8D;line-height:1.5;margin:14px 4px}
+.alert{background:#FFF4DC;border:1px solid #F0D9A0;color:var(--warn);border-radius:12px;padding:9px 11px;font-size:13px;margin-bottom:10px}
+.alert.r{background:#FBE4E2;border-color:#EBB;color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 4px;border-bottom:1px solid #EEF1F6;text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="sm">સારથિ સ્ટોક્સ</div><h1 id="title">...</h1></header>
+<main id="main"></main>
+<nav id="nav" style="display:none"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
