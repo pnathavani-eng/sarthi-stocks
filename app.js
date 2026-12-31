@@ -22,6 +22,7 @@ function fail(e) { main.innerHTML = '<div class="alert r">ભૂલ: ' + esc((e 
 function start() {
   if (!window.SARTHI || !SARTHI.url || !SARTHI.anon) { setTitle("સેટઅપ બાકી"); main.innerHTML = '<div class="card">config.js ફાઈલમાં Supabase URL અને anon ચાવી ભરો (GitHub માં ફાઈલ ખોલી Edit કરો).</div>'; return; }
   sb = window.supabase.createClient(SARTHI.url, SARTHI.anon);
+  sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") setTimeout(recoveryForm, 0); });
   sb.auth.getSession().then(function (r) { user = r.data.session && r.data.session.user; user ? go("rank") : login(); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 }
@@ -31,12 +32,20 @@ function login(msg) {
   main.innerHTML = '<div class="card"><label>ઇમેઇલ</label><input id="em" type="email" autocomplete="username"><label>પાસવર્ડ</label><input id="pw" type="password" autocomplete="current-password"><div id="lm" class="bad">' + esc(msg || "") + '</div><button class="btn" id="lb">લોગિન</button></div>' + disc();
   $("lb").onclick = function () {
     sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value }).then(function (r) {
-      if (r.error) { $("lm").textContent = "લોગિન ન થયું: ઇમેઇલ કે પાસવર્ડ તપાસો."; return; }
+      if (r.error) { $("lm").textContent = "લોગિન ન થયું: " + r.error.message + " (ઇમેઇલ/પાસવર્ડ તપાસો)"; return; }
       user = r.data.user; go("rank");
     });
   };
 }
 
+function recoveryForm() {
+  navEl.style.display = "none"; setTitle("નવો પાસવર્ડ");
+  main.innerHTML = '<div class="card"><label>નવો પાસવર્ડ (8+ અક્ષર)</label><input id="np" type="text" autocomplete="new-password"><div id="nm" class="bad"></div><button class="btn" id="nb">સાચવો</button></div>';
+  $("nb").onclick = function () {
+    var v = $("np").value; if (v.length < 8) { $("nm").textContent = "ઓછામાં ઓછા 8 અક્ષર."; return; }
+    sb.auth.updateUser({ password: v }).then(function (r) { if (r.error) { $("nm").textContent = r.error.message; return; } history.replaceState(null, "", location.pathname); user = r.data.user; go("rank"); });
+  };
+}
 function nav() {
   var items = [["rank", "રેન્ક"], ["search", "કંપની"], ["pf", "પોર્ટફોલિયો"], ["jr", "જર્નલ"], ["set", "સેટિંગ"]];
   navEl.style.display = "flex";
