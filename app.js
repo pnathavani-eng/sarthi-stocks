@@ -55,25 +55,37 @@ function nav() {
 function go(t) { tab = t; nav(); window.scrollTo(0, 0); ({ rank: rankView, search: searchView, pf: portfolioView, jr: journalView, set: settingsView })[t](); }
 
 /* ---------- રેન્ક ---------- */
-var RF = { grades: { C: 1, D: 1, B: 1, A: 1 }, liq: true, clean: true, lim: 60 };
+var RF = { grades: { C: 1, D: 1, B: 1, A: 1 }, liq: true, clean: true, cand: true, big: false, lim: 60 };
+function flagChips(x) {
+  var c = "";
+  if (x.low_base) c += '<span class="chip y">નાનો આધાર</span>';
+  if (x.a_sast) c += '<span class="chip t">Reg 29 જાહેરાત (60 દિવસ)</span>';
+  if (x.a_pit) c += '<span class="chip t">ઇનસાઇડર જાહેરાત (60 દિવસ)</span>';
+  if (x.a_pledge) c += '<span class="chip r">પ્લેજ જાહેરાત (60 દિવસ)</span>';
+  if (x.a_pref) c += '<span class="chip y">નવા શેર/વોરંટ/OFS જાહેરાત</span>';
+  if (x.big) c += '<span class="chip">મોટી કંપની</span>';
+  return c;
+}
 function rankView() {
   setTitle("રેન્ક યાદી"); loading();
-  sb.from("v_app_rank").select("bse_code,name,grp,score_capped,s_yoy,p_yoy,rs6,pe,pp,pp_ly,dval,price_suspect,yoy_known,price,ret6").order("score_capped", { ascending: false }).limit(600).then(function (r) {
+  sb.from("v_app_rank").select("bse_code,name,grp,score_capped,s_yoy,p_yoy,rs6,pe,pe_ttm,pp,pp_ly,dval,price_suspect,yoy_known,price,ret6,stable,pp_dec,pp_up,low_base,big,tracked,cand,cand_rank,dd52,a_sast,a_pit,a_pledge,a_pref").order("score_capped", { ascending: false }).limit(600).then(function (r) {
     if (r.error) return fail(r.error);
     var all = r.data || [];
     function draw() {
-      var rows = all.filter(function (x) { return RF.grades[x.grp] && (!RF.liq || (x.dval || 0) >= 2000000) && (!RF.clean || !x.price_suspect); });
+      var rows = all.filter(function (x) { return RF.grades[x.grp] && (!RF.liq || (x.dval || 0) >= 2000000) && (!RF.clean || !x.price_suspect) && (RF.big ? x.big : (!x.big || x.tracked)) && (!RF.cand || RF.big || x.cand); });
+      if (RF.cand && !RF.big) rows.sort(function (p, q) { return (p.cand_rank || 9999) - (q.cand_rank || 9999); });
       var fh = '<div class="filters">' + ["C", "D", "B", "A", "F", "E"].map(function (g) { return '<button class="f ' + (RF.grades[g] ? "on" : "") + '" data-g="' + g + '">' + g + "</button>"; }).join("") +
-        '<button class="f ' + (RF.liq ? "on" : "") + '" data-o="liq">₹20 લાખ+ ટર્નઓવર</button><button class="f ' + (RF.clean ? "on" : "") + '" data-o="clean">ભાવ ડેટા સાફ</button></div>';
-      var h = fh + '<div class="mut" style="margin:0 4px 8px">' + rows.length + " કંપની, સ્કોર પ્રમાણે ક્રમમાં</div>";
+        '<button class="f ' + (RF.liq ? "on" : "") + '" data-o="liq">₹20 લાખ+ ટર્નઓવર</button><button class="f ' + (RF.clean ? "on" : "") + '" data-o="clean">ભાવ ડેટા સાફ</button><button class="f ' + (RF.cand ? "on" : "") + '" data-o="cand">ઉમેદવાર (ગેટ પાસ)</button><button class="f ' + (RF.big ? "on" : "") + '" data-o="big">મોટા થયેલા (₹5000 કરોડ+)</button></div>';
+      var h = fh + '<div class="mut" style="margin:0 4px 8px">' + rows.length + (RF.big ? " મોટી કંપની (₹5000 કરોડથી વધુ), ફક્ત ટ્રેક માટે" : RF.cand ? " ઉમેદવાર: ગેટ પાસ કરેલા, ટોપ 4 સોનેરી" : " કંપની, સ્કોર પ્રમાણે ક્રમમાં") + "</div>";
       rows.slice(0, RF.lim).forEach(function (x, i) {
         var chips = '<span class="chip ' + (x.grp === "C" || x.grp === "D" ? "g" : x.grp === "E" ? "r" : "t") + '">' + x.grp + " · " + esc(GRADE[x.grp]) + "</span>";
         if (!x.yoy_known) chips += '<span class="chip y">YoY ચકાસેલ નથી</span>';
         if (x.price_suspect) chips += '<span class="chip y">ભાવ ડેટા શંકાસ્પદ</span>';
-        if (x.pp != null && x.pp_ly != null && x.pp - x.pp_ly <= -1) chips += '<span class="chip r">પ્રમોટર વેચે છે</span>';
+        if (x.pp_dec) chips += '<span class="chip r">પ્રમોટર ઘટાડે છે</span>'; else if (x.pp_up) chips += '<span class="chip g">પ્રમોટર વધારે છે ↑</span>';
       if (x.stable === false) chips += '<span class="chip y">અસ્થિર કમાણી</span>';
-        h += '<div class="card" data-c="' + esc(x.bse_code) + '"><div class="row"><div><b>' + (i + 1) + ". " + esc(x.name) + '</b><div>' + chips + '</div></div><div class="score"><b>' + n0(x.score_capped) + "</b><small>સ્કોર</small></div></div>" +
-          '<div class="mut">નફો YoY <b class="' + cls(x.p_yoy) + '">' + pc(x.p_yoy) + "</b> · વેચાણ YoY <b class=\"" + cls(x.s_yoy) + '">' + pc(x.s_yoy) + "</b> · 6મ RS <b class=\"" + cls(x.rs6) + '">' + pc(x.rs6) + "</b> · P/E <b>" + n1(x.pe) + "</b></div></div>";
+        chips += flagChips(x);
+        var gold = RF.cand && !RF.big && (x.cand_rank || 99) <= 4; h += '<div class="card" style="' + (gold ? "border:2px solid var(--gold)" : "") + '" data-c="' + esc(x.bse_code) + '"><div class="row"><div><b>' + (RF.cand && !RF.big ? x.cand_rank : (i + 1)) + ". " + esc(x.name) + '</b><div>' + chips + '</div></div><div class="score"><b>' + n0(x.score_capped) + "</b><small>સ્કોર</small></div></div>" +
+          '<div class="mut">નફો YoY <b class="' + cls(x.p_yoy) + '">' + pc(x.p_yoy) + "</b> · વેચાણ YoY <b class=\"" + cls(x.s_yoy) + '">' + pc(x.s_yoy) + "</b> · 6મ RS <b class=\"" + cls(x.rs6) + '">' + pc(x.rs6) + "</b> · P/E(TTM) <b>" + n1(x.pe_ttm) + "</b>" + (x.dd52 != null ? " · શિખરથી <b class=\"" + cls(x.dd52 + 0.2) + "\">" + pc(x.dd52) + "</b>" : "") + "</div></div>";
       });
       if (rows.length > RF.lim) h += '<button class="btn sec" id="more">વધુ બતાવો</button>';
       main.innerHTML = h + disc();
@@ -114,9 +126,9 @@ function detail(code) {
     sb.from("res_snap").select("*").eq("bse_code", code).order("snap_date", { ascending: false }).limit(1),
     sb.from("shareholding").select("qtrid,promoter_pct").eq("bse_code", code).order("qtrid", { ascending: false }).limit(6),
     sb.from("price_weekly_adj").select("d,p").eq("bse_code", code).order("d", { ascending: false }).limit(104),
-    sb.from("announcements").select("headline,announced_at,summary_gu,importance").eq("bse_code", code).order("announced_at", { ascending: false }).limit(5)
+    sb.from("announcements").select("headline,announced_at,summary_gu,importance").eq("bse_code", code).order("announced_at", { ascending: false }).limit(40)
   ]).then(function (a) {
-    var rk = a[0].data, u = a[1].data, fq = (a[2].data || []), rs = (a[3].data || [])[0], sh = (a[4].data || []), px = (a[5].data || []).reverse(), an = (a[6].data || []);
+    var rk = a[0].data, u = a[1].data, fq = (a[2].data || []), rs = (a[3].data || [])[0], sh = (a[4].data || []), px = (a[5].data || []).reverse(), anAll = (a[6].data || []), an = anAll.slice(0, 5);
     cur = { code: code, name: (rk && rk.name) || (u && u.name) || code, rk: rk };
     setTitle(cur.name);
     var h = "";
@@ -126,18 +138,28 @@ function detail(code) {
         '<div class="mut">' + esc((u && u.industry && u.industry !== "null") ? u.industry : "") + '</div></div><div class="score"><b>' + n0(rk.score_capped) + "</b><small>સ્કોર / 100</small></div></div>" + spark(px.map(function (x) { return x.p; })) + '<div class="mut">છેલ્લા 2 વર્ષનો સાપ્તાહિક ભાવ (સ્પ્લિટ ગોઠવેલ)</div></div>';
       var br = [["પરિણામનો પ્રકાર", rk.pt_grp, 30], ["વૃદ્ધિ", rk.pt_growth, 20], ["પ્રમોટર", rk.pt_promo, 15], ["લિક્વિડિટી", rk.pt_liq, 10], ["6 મહિનાનો RS", rk.pt_rs, 25]];
       h += '<div class="card"><b>સ્કોર કેવી રીતે બન્યો</b>' + br.map(function (b) { return '<div class="kv"><span>' + b[0] + "</span><b>" + n1(b[1]) + " / " + b[2] + '</b></div><div class="bar"><i style="width:' + Math.max(0, Math.min(100, (b[1] || 0) / b[2] * 100)) + '%"></i></div>'; }).join("") + "</div>";
-      h += '<div class="card"><b>મુખ્ય આંકડા</b><div class="kv"><span>છેલ્લો ભાવ</span><b>' + inr(rk.price) + '</b></div><div class="kv"><span>P/E' + (rk.fy_label ? " (" + esc(rk.fy_label) + " EPS)" : "") + "</span><b>" + (rk.pe ? n1(rk.pe) : "લાગુ નથી (ખોટ/ડેટા નથી)") + '</b></div>' +
+      h += '<div class="card"><b>મુખ્ય આંકડા</b><div class="kv"><span>છેલ્લો ભાવ</span><b>' + inr(rk.price) + '</b></div><div class="kv"><span>P/E' + " (છેલ્લા 4 ક્વાર્ટર, TTM)</span><b>" + (rk.pe_ttm ? n1(rk.pe_ttm) : "લાગુ નથી") + '</b></div><div class="kv"><span>P/E' + (rk.fy_label ? " (" + esc(rk.fy_label) + " EPS)" : " (વાર્ષિક)") + "</span><b>" + (rk.pe ? n1(rk.pe) : "લાગુ નથી") + '</b></div>' +
+        '<div class="kv"><span>છેલ્લા 4 ક્વાર્ટરનો નફો (₹ કરોડ)</span><b>' + n1(rk.ttm_p) + (rk.ttm_prev != null ? ' <span class="mut">(પહેલાંના 4: ' + n1(rk.ttm_prev) + (rk.ttm_yoy != null ? ", " + pc(rk.ttm_yoy) : "") + ")</span>" : "") + '</b></div>' +
+        '<div class="kv"><span>52 અઠવાડિયાના શિખરથી</span><b class="' + cls((rk.dd52 || 0) + 0.2) + '">' + pc(rk.dd52) + '</b></div>' +
         '<div class="kv"><span>બજાર મૂલ્ય (₹ કરોડ, અંદાજ)</span><b>' + n0(u && u.mcap_raw) + '</b></div><div class="kv"><span>6 મહિનાનું વળતર</span><b class="' + cls(rk.ret6) + '">' + pc(rk.ret6) + '</b></div><div class="kv"><span>6 મહિનાનો RS (નિફ્ટી સ્મોલકેપ 250 સામે)</span><b class="' + cls(rk.rs6) + '">' + pc(rk.rs6) + '</b></div>' +
-        '<div class="kv"><span>રોજનું ટર્નઓવર (સરેરાશ)</span><b>' + inr(rk.dval) + '</b></div><div class="kv"><span>પ્રમોટર હિસ્સો</span><b>' + (rk.pp != null ? n1(rk.pp) + "%" + (rk.pp_ly != null ? " (વર્ષ પહેલાં " + n1(rk.pp_ly) + "%)" : "") : "—") + "</b></div></div>";
+        '<div class="kv"><span>રોજનું ટર્નઓવર (સરેરાશ)</span><b>' + inr(rk.dval) + '</b></div><div class="kv"><span>પ્રમોટર હિસ્સો</span><b>' + (rk.pp != null ? n1(rk.pp) + "%" + ((rk.pp_prev != null || rk.pp_ly != null ? " (" + (rk.pp_prev != null ? "પાછલા ક્વાર્ટરમાં " + n1(rk.pp_prev) + "%" : "") + (rk.pp_prev != null && rk.pp_ly != null ? ", " : "") + (rk.pp_ly != null ? "વર્ષ પહેલાં " + n1(rk.pp_ly) + "%" : "") + ")" : "")) : "—") + "</b></div></div>";
+      var al = "";
+      if (rk.low_base) al += '<div class="alert">ગયા વર્ષનો નફો લગભગ શૂન્ય (માર્જિન 2% થી ઓછું) હતો, એટલે YoY ટકા મોટા દેખાય છે. રકમ જુઓ.</div>';
+      if (rk.pp_dec) al += '<div class="alert r">પ્રમોટર હિસ્સો ઘટ્યો છે. કારણ તપાસો: શેર વેચ્યા કે નવા શેર બહાર પડ્યા (ડાયલ્યુશન)?</div>';
+      if (rk.big) al += '<div class="alert">માર્કેટ કેપ ₹5000 કરોડથી વધુ છે (સ્કેનરના દાયરા બહાર, ફક્ત ટ્રેક).</div>';
+      h += al;
     }
     if (rs) h += '<div class="card"><b>નફાકારકતા (' + esc(rs.q1_label || "") + ')</b><div class="kv"><span>OPM</span><b>' + n1(rs.opm_q1) + '%</b></div><div class="kv"><span>ચોખ્ખો નફો માર્જિન</span><b>' + n1(rs.npm_q1) + '%</b></div><div class="kv"><span>EPS (ક્વાર્ટર)</span><b>' + n1(rs.eps_q1) + '</b></div><div class="kv"><span>EPS (વાર્ષિક ' + esc(rs.fy_label || "") + ')</span><b>' + n1(rs.eps_fy) + "</b></div></div>";
     h += '<div class="card"><b>દેવું, ROE, ROCE, રોકડ-પ્રવાહ</b><div class="mut">ડેટા આવી રહ્યો છે. હજી ડેટાબેઝમાં નથી, એટલે સ્કોરમાં ગણાયો નથી.</div></div>';
     if (fq.length) {
-      var rows = fq.slice(0, 5).map(function (q) { var ly = fq.filter(function (z) { return z.qtrid === q.qtrid - 4; })[0]; return "<tr><td>" + qlabel(q.qtrid) + "</td><td>" + n0(q.sales) + "</td><td>" + n1(q.profit) + "</td><td class=\"" + (ly && ly.sales ? cls(q.sales / ly.sales - 1) : "") + '">' + (ly && ly.sales ? pc(q.sales / ly.sales - 1) : "—") + "</td><td class=\"" + (ly && ly.profit > 0 ? cls(q.profit / ly.profit - 1) : "") + '">' + (ly && ly.profit > 0 ? pc(q.profit / ly.profit - 1) : "—") + "</td></tr>"; }).join("");
+      var rows = fq.slice(0, 5).map(function (q) { var ly = fq.filter(function (z) { return z.qtrid === q.qtrid - 4; })[0]; return "<tr><td>" + qlabel(q.qtrid) + "</td><td>" + n0(q.sales) + (ly ? '<div class="mut" style="font-size:11px">ગ.વ. ' + n0(ly.sales) + "</div>" : "") + "</td><td>" + n1(q.profit) + (ly ? '<div class="mut" style="font-size:11px">ગ.વ. ' + n1(ly.profit) + "</div>" : "") + "</td><td class=\"" + (ly && ly.sales ? cls(q.sales / ly.sales - 1) : "") + '">' + (ly && ly.sales ? pc(q.sales / ly.sales - 1) : "—") + "</td><td class=\"" + (ly && ly.profit > 0 ? cls(q.profit / ly.profit - 1) : "") + '">' + (ly && ly.profit > 0 ? pc(q.profit / ly.profit - 1) : "—") + "</td></tr>"; }).join("");
       h += '<div class="card"><b>છેલ્લા ક્વાર્ટર (₹ કરોડ)</b><table><tr><th>ક્વાર્ટર</th><th>વેચાણ</th><th>નફો</th><th>વેચાણ YoY</th><th>નફો YoY</th></tr>' + rows + "</table></div>";
     }
-    if (sh.length) h += '<div class="card"><b>પ્રમોટર હિસ્સો</b><table>' + sh.map(function (s) { return "<tr><td>" + qlabel(s.qtrid) + "</td><td>" + n1(s.promoter_pct) + "%</td></tr>"; }).join("") + "</table></div>";
+    if (sh.length) h += '<div class="card"><b>પ્રમોટર હિસ્સો</b><table>' + sh.map(function (s, i) { var nx = sh[i + 1], d = nx && nx.promoter_pct != null && s.promoter_pct != null ? s.promoter_pct - nx.promoter_pct : null; return "<tr><td>" + qlabel(s.qtrid) + "</td><td>" + n1(s.promoter_pct) + "%</td><td class=\"" + (d == null ? "" : d >= 0.05 ? "good" : d <= -0.05 ? "bad" : "") + "\">" + (d == null ? "" : (d > 0 ? "+" : "") + n1(d)) + "</td></tr>"; }).join("") + "</table></div>";
     if (an.length) h += '<div class="card"><b>તાજી જાહેરાતો</b>' + an.map(function (x) { return '<div class="kv" style="display:block"><b>' + esc(x.headline) + '</b><div class="mut">' + esc((x.announced_at || "").slice(0, 10)) + (x.summary_gu ? " · " + esc(x.summary_gu) : "") + "</div></div>"; }).join("") + "</div>";
+    var KW = /regulation 29|sast|takeover|substantial acquisition|regulation 7|7\(2\)|insider|pledge|encumbr|regulation 31|preferential|warrant|qip|rights issue|offer for sale/i, cut = Date.now() - 60 * 86400000;
+    var fl = anAll.filter(function (x) { return KW.test(x.headline || "") && !/trading window/i.test(x.headline || "") && Date.parse(x.announced_at) >= cut; });
+    h += '<div class="card"><b>પ્રમોટર/ઇનસાઇડર સંબંધિત જાહેરાતો (છેલ્લા 60 દિવસ)</b>' + (fl.length ? fl.map(function (x) { return '<div class="kv" style="display:block"><b>' + esc(x.headline) + '</b><div class="mut">' + esc((x.announced_at || "").slice(0, 10)) + "</div></div>"; }).join("") : '<div class="mut">કોઈ મળી નથી (જાહેરાતોનો ડેટા ફક્ત જેટલો લીધો હોય તેટલો જ છે).</div>') + "</div>";
     var wl = localStorage.getItem("wl_" + code);
     h += '<div class="card"><b>ખરીદ પહેલાં</b><div class="mut">48 કલાકનો વિચાર-સમય નિયમ: ' + (wl ? (Date.now() - Number(wl) >= 172800000 ? '<b class="good">પૂરો થયો</b>' : '<b class="bad">હજી ' + Math.ceil((172800000 - (Date.now() - Number(wl))) / 3600000) + " કલાક બાકી</b>") : "શરૂ નથી થયો") + "</div>" +
       (wl ? "" : '<button class="btn sec" id="wlb">વિચારમાં ઉમેરો (48 કલાક શરૂ)</button>') + '<button class="btn" id="buyb">ખરીદ નોંધ બનાવો</button></div>' + disc();
@@ -157,7 +179,7 @@ function tradeForm(side, pos) {
     if (rk && rk.grp === "E") h += '<div class="alert">પરિણામ બગડતા (E) ગ્રુપ છે.</div>';
     if (rk && rk.stable === false) h += '<div class="alert r">કમાણી સ્થિર નથી (છેલ્લા 4 ક્વાર્ટરમાં ખોટ, વાર્ષિક EPS ખોટમાં, કે ડેટા અધૂરો). સ્કોર 69.9 થી વધુ નહીં બતાવાય.</div>';
     if (rk && (!rk.yoy_known || rk.price_suspect)) h += '<div class="alert">ડેટા અધૂરો કે શંકાસ્પદ છે, સાવચેત રહો.</div>';
-    if (rk && rk.pp != null && rk.pp_ly != null && rk.pp - rk.pp_ly <= -1) h += '<div class="alert r">પ્રમોટરે હિસ્સો ઘટાડ્યો છે.</div>';
+    if (rk && rk.pp_dec) h += '<div class="alert r">પ્રમોટરે હિસ્સો ઘટાડ્યો છે.</div>';
     if (rk && (rk.dval || 0) < 2000000) h += '<div class="alert r">લિક્વિડિટી ₹20 લાખથી ઓછી છે.</div>';
     h += '<div class="alert">₹' + n0(cap()) + ' મૂડી માટે એક શેર લગભગ ₹' + n0(cap() * 0.2) + "-" + n0(cap() * 0.25) + " સુધી (20-25%).</div>";
   }
