@@ -12,7 +12,11 @@
 <title>સારથિ સ્ટોક્સ</title>
 <style>
 :root{--navy:#10243E;--gold:#C8922B;--teal:#0B6E78;--bg:#F4F6FA;--line:#DDE3EC;--mut:#5A6B80;--good:#136B43;--bad:#8C1D18;--warn:#8A5A00}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
+svg,img,table{max-width:100%}
+.kv b,.kv span,h1,.card{overflow-wrap:anywhere}
+.kv span{flex:1 1 auto}.kv b{flex:0 1 auto}
 body{margin:0;background:var(--bg);color:var(--navy);font-family:-apple-system,"Noto Sans Gujarati","Shruti","Liberation Sans",sans-serif;font-size:15px;line-height:1.5;padding-bottom:84px}
 header{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 16px 14px;border-bottom:4px solid var(--gold);position:sticky;top:0;z-index:5}
 header .sm{font-size:12px;color:#F1CE86;font-weight:600}
@@ -27,7 +31,7 @@ main{padding:10px 12px}
 .score{min-width:52px;text-align:center}.score b{font-size:24px;display:block;line-height:1.1}.score small{font-size:10px;color:var(--mut)}
 .btn{display:block;width:100%;border:0;border-radius:14px;background:var(--teal);color:#fff;font-size:15px;font-weight:700;padding:13px;margin-top:8px;font-family:inherit}
 .btn.sec{background:#fff;color:#34465C;border:1px solid #C3CCD9}.btn.red{background:var(--bad)}
-input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid #C3CCD9;border-radius:12px;background:#fff;margin:4px 0 8px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px;border:1px solid #C3CCD9;border-radius:12px;background:#fff;margin:4px 0 8px}
 label{font-size:13px;color:var(--mut)}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .f{border:1px solid #C3CCD9;background:#fff;border-radius:18px;padding:7px 12px;font-size:13px;font-weight:600;color:#34465C;font-family:inherit}
