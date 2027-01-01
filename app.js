@@ -63,12 +63,14 @@ function flagChips(x) {
   if (x.a_pit) c += '<span class="chip t">ઇનસાઇડર જાહેરાત (60 દિવસ)</span>';
   if (x.a_pledge) c += '<span class="chip r">પ્લેજ જાહેરાત (60 દિવસ)</span>';
   if (x.a_pref) c += '<span class="chip y">નવા શેર/વોરંટ/OFS જાહેરાત</span>';
+  if (x.f_opm) c += '<span class="chip y">વેચાણ વધ્યું પણ માર્જિન ઘટ્યું</span>';
+  if (x.f_np) c += '<span class="chip y">નફો પાછલા ક્વાર્ટરથી ' + Math.round(-(x.qoq_np || 0) * 100) + '% ઘટ્યો</span>';
   if (x.big) c += '<span class="chip">મોટી કંપની</span>';
   return c;
 }
 function rankView() {
   setTitle("રેન્ક યાદી"); loading();
-  sb.from("v_app_rank").select("bse_code,name,grp,score_capped,s_yoy,p_yoy,rs6,pe,pe_ttm,pp,pp_ly,dval,price_suspect,yoy_known,price,ret6,stable,pp_dec,pp_up,low_base,big,tracked,cand,cand_rank,dd52,a_sast,a_pit,a_pledge,a_pref").order("score_capped", { ascending: false }).limit(600).then(function (r) {
+  sb.from("v_app_rank").select("bse_code,name,grp,score_capped,s_yoy,p_yoy,rs6,pe,pe_ttm,pp,pp_ly,dval,price_suspect,yoy_known,price,ret6,stable,pp_dec,pp_up,low_base,big,tracked,cand,cand_rank,dd52,a_sast,a_pit,a_pledge,a_pref,f_opm,f_np,qoq_np").order("score_capped", { ascending: false }).limit(600).then(function (r) {
     if (r.error) return fail(r.error);
     var all = r.data || [];
     function draw() {
@@ -146,6 +148,8 @@ function detail(code) {
       var al = "";
       if (rk.low_base) al += '<div class="alert">ગયા વર્ષનો નફો લગભગ શૂન્ય (માર્જિન 2% થી ઓછું) હતો, એટલે YoY ટકા મોટા દેખાય છે. રકમ જુઓ.</div>';
       if (rk.pp_dec) al += '<div class="alert r">પ્રમોટર હિસ્સો ઘટ્યો છે. કારણ તપાસો: શેર વેચ્યા કે નવા શેર બહાર પડ્યા (ડાયલ્યુશન)?</div>';
+      if (rk.f_opm) al += '<div class="alert">વેચાણ પાછલા ક્વાર્ટરથી વધ્યું પણ OPM 2 પોઇન્ટથી વધુ ઘટ્યું (' + n1(rk.opm_q2) + '% → ' + n1(rk.opm_q1) + '%). ડિસ્કાઉન્ટ કે કાચા માલનો ખર્ચ? તપાસો.</div>';
+      if (rk.f_np) al += '<div class="alert">નફો પાછલા ક્વાર્ટર કરતાં ' + Math.round(-(rk.qoq_np || 0) * 100) + '% ઘટ્યો છે (ઋતુની અસર પણ હોઈ શકે).</div>';
       if (rk.big) al += '<div class="alert">માર્કેટ કેપ ₹5000 કરોડથી વધુ છે (સ્કેનરના દાયરા બહાર, ફક્ત ટ્રેક).</div>';
       h += al;
     }
